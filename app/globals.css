@@ -833,3 +833,58 @@ table {
 .hide-scrollbar::-webkit-scrollbar {
   display: none;                  /* Safari + Chrome */
 }
+
+/* ── Personal coaching funnel (/vsl) ──────────────────────────────────────────
+   The spec's own palette and type, scoped to these pages so the masterclass
+   funnel is untouched: navy #1E3A5F, coral #F59075, blush #F5EFE8, white, a
+   Georgia / Cambria display serif. Warm and quiet: the buttons do not pulse. */
+.vsl-theme {
+  --vsl-navy: #1e3a5f;
+  --vsl-coral: #f59075;
+  --vsl-coral-dark: #e5795c;
+  --vsl-blush: #f5efe8;
+  background: var(--vsl-blush);
+  color: var(--vsl-navy);
+}
+.vsl-serif {
+  font-family: Georgia, Cambria, 'Times New Roman', serif;
+}
+.vsl-btn {
+  display: inline-flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--vsl-coral);
+  padding: 0.95rem 1.5rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.25;
+  color: var(--vsl-navy);
+  box-shadow: 0 12px 28px -14px rgba(229, 121, 92, 0.9);
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+.vsl-btn:hover {
+  background: var(--vsl-coral-dark);
+  transform: translateY(-1px);
+}
+.vsl-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(245, 144, 117, 0.4);
+}
+.vsl-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+/* WhatsApp green, allowed by the spec on the qualified page only. */
+.vsl-btn-wa {
+  background: #25d366;
+  color: #ffffff;
+  box-shadow: 0 12px 28px -14px rgba(37, 211, 102, 0.9);
+}
+.vsl-btn-wa:hover {
+  background: #1ebe5b;
+}
