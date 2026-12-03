@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, Mulish } from 'next/font/google';
-import Script from 'next/script';
+
 import SmoothScroll from '@/components/SmoothScroll';
-import MetaPixel from '@/components/MetaPixel';
+import ThirdPartyScripts from '@/components/ThirdPartyScripts';
 import './globals.css';
 import { MASTERCLASS_NAME } from '@/lib/webinar-config';
 
@@ -63,28 +63,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body className="font-body bg-cream text-navy antialiased">
         <SmoothScroll />
-        <MetaPixel />
-
-        {/* Google Analytics 4 (gtag.js) */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-TZDBVYV1RL"
-          strategy="afterInteractive"
-        />
-        <Script id="ga4-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-TZDBVYV1RL');`}
-        </Script>
-
-        {/* Microsoft Clarity */}
-        <Script id="ms-clarity" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){
-c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "x9tpa5d1pf");`}
-        </Script>
+        {/* Meta Pixel, GA4 and Clarity. Kept off the coaching support page. */}
+        <ThirdPartyScripts />
 
         {children}
       </body>
