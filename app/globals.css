@@ -835,56 +835,142 @@ table {
 }
 
 /* ── Personal coaching funnel (/vsl) ──────────────────────────────────────────
-   The spec's own palette and type, scoped to these pages so the masterclass
-   funnel is untouched: navy #1E3A5F, coral #F59075, blush #F5EFE8, white, a
-   Georgia / Cambria display serif. Warm and quiet: the buttons do not pulse. */
+   Design system from the VSL funnel handover v2, scoped to these pages so the
+   masterclass funnel is untouched. Headings use the site's serif, body the
+   site's sans. Buttons are navy on coral (3.76:1, the higher of the two
+   options the handover offers; neither reaches 4.5:1). */
 .vsl-theme {
-  --vsl-navy: #1e3a5f;
-  --vsl-coral: #f59075;
-  --vsl-coral-dark: #e5795c;
-  --vsl-blush: #f5efe8;
-  background: var(--vsl-blush);
-  color: var(--vsl-navy);
+  --vsl-navy: #203f5c;
+  --vsl-coral: #d9806a;
+  --vsl-coral-dark: #c8765f; /* coral darkened 8%, for hover and press */
+  --vsl-coral-soft: #f3d9d0;
+  --vsl-cream: #f4efea;
+  --vsl-ink: #3e4c5e;
+  --vsl-whatsapp: #5fcf73;
+  background: var(--vsl-cream);
+  color: var(--vsl-ink);
 }
 .vsl-serif {
-  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
 }
 .vsl-btn {
   display: inline-flex;
-  min-height: 56px;
+  min-height: 60px;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
   background: var(--vsl-coral);
-  padding: 0.95rem 1.5rem;
+  padding: 0.9rem 1.75rem;
   text-align: center;
   font-weight: 700;
-  font-size: 15.5px;
+  font-size: 18px;
   line-height: 1.25;
   color: var(--vsl-navy);
-  box-shadow: 0 12px 28px -14px rgba(229, 121, 92, 0.9);
+  box-shadow: 0 12px 28px -14px rgba(217, 128, 106, 0.9);
   transition: background-color 200ms ease, transform 200ms ease;
 }
-.vsl-btn:hover {
+.vsl-btn:hover,
+.vsl-btn:active {
   background: var(--vsl-coral-dark);
+}
+.vsl-btn:hover {
   transform: translateY(-1px);
 }
 .vsl-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(245, 144, 117, 0.4);
+  box-shadow: 0 0 0 4px rgba(217, 128, 106, 0.45);
 }
 .vsl-btn:disabled {
   opacity: 0.6;
   cursor: wait;
   transform: none;
 }
-/* WhatsApp green, allowed by the spec on the qualified page only. */
+/* WhatsApp button. Navy text: white on this green is only 1.97:1. */
 .vsl-btn-wa {
-  background: #25d366;
-  color: #ffffff;
-  box-shadow: 0 12px 28px -14px rgba(37, 211, 102, 0.9);
+  background: var(--vsl-whatsapp);
+  color: var(--vsl-navy);
+  box-shadow: 0 12px 28px -14px rgba(95, 207, 115, 0.9);
 }
-.vsl-btn-wa:hover {
-  background: #1ebe5b;
+.vsl-btn-wa:hover,
+.vsl-btn-wa:active {
+  background: #57be6a;
+}
+.vsl-card {
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(32, 63, 92, 0.06);
+  padding: 24px;
+}
+.vsl-eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--vsl-coral);
+}
+.vsl-micro {
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(62, 76, 94, 0.7);
+}
+.vsl-section {
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+@media (min-width: 1024px) {
+  .vsl-section {
+    padding-top: 112px;
+    padding-bottom: 112px;
+  }
+}
+.vsl-h2 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 28px;
+  font-weight: 600; /* the serif is loaded to 600; 700 would add a font file site wide */
+  line-height: 1.2;
+  color: var(--vsl-navy);
+}
+@media (min-width: 1024px) {
+  .vsl-h2 {
+    font-size: 40px;
+  }
+}
+.vsl-body {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--vsl-ink);
+}
+@media (min-width: 1024px) {
+  .vsl-body {
+    font-size: 18px;
+  }
+}
+/* VSL mini player: rises into the corner when the video docks. */
+.vsl-mini {
+  animation: vsl-mini-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes vsl-mini-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vsl-mini {
+    animation: none;
+  }
+}
+/* Mobile testimonial carousel: swipe, snap, no scrollbar. */
+.vsl-carousel {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.vsl-carousel::-webkit-scrollbar {
+  display: none;
 }

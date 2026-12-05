@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
 import ScrollProgress from '@/components/ui/ScrollProgress';
 import AnnouncementBar from '@/components/webinar/AnnouncementBar';
+import RouteBBanner from '@/components/coaching/RouteBBanner';
 import LandingTracker from '@/components/webinar/LandingTracker';
 import RegistrationProvider from '@/components/webinar/RegistrationProvider';
 import StickyRegisterBar from '@/components/webinar/StickyRegisterBar';
@@ -49,6 +50,8 @@ export default function MasterclassPage() {
     <RegistrationProvider>
       <LandingTracker />
       <ScrollProgress />
+      {/* Coaching funnel Route B: shown only with ?src=vsl */}
+      <RouteBBanner />
       <AnnouncementBar />
 
       <main>

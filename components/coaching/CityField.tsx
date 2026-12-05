@@ -69,7 +69,7 @@ export default function CityField({
     <div ref={wrapRef} className="relative">
       <div
         className={`flex items-center rounded-xl border-2 bg-white transition-colors ${
-          error ? 'border-[#E5795C]/60' : open ? 'border-[#1E3A5F]/50' : 'border-[#1E3A5F]/12'
+          error ? 'border-[#C8765F]/60' : open ? 'border-[#203F5C]/50' : 'border-[#203F5C]/12'
         }`}
       >
         <input
@@ -89,14 +89,14 @@ export default function CityField({
             setActive(-1);
           }}
           onKeyDown={onKey}
-          className="w-full rounded-xl bg-transparent px-4 py-3.5 text-[16px] text-[#1E3A5F] outline-none placeholder:text-[#1E3A5F]/35"
+          className="w-full rounded-xl bg-transparent px-4 py-3.5 text-[16px] text-[#203F5C] outline-none placeholder:text-[#203F5C]/35"
         />
         <button
           type="button"
           tabIndex={-1}
           aria-label="Show cities"
           onClick={() => setOpen((o) => !o)}
-          className="grid h-12 w-12 shrink-0 place-items-center text-[#1E3A5F]/50"
+          className="grid h-12 w-12 shrink-0 place-items-center text-[#203F5C]/50"
         >
           <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -107,7 +107,7 @@ export default function CityField({
           id={`${id}-list`}
           role="listbox"
           data-lenis-prevent
-          className="themed-scroll absolute inset-x-0 z-30 mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-[#1E3A5F]/12 bg-white py-1 shadow-[0_18px_50px_-12px_rgba(30,58,95,0.4)]"
+          className="themed-scroll absolute inset-x-0 z-30 mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-[#203F5C]/12 bg-white py-1 shadow-[0_18px_50px_-12px_rgba(32,63,92,0.4)]"
         >
           {items.map((c, i) => {
             const sel = c === value;
@@ -122,12 +122,12 @@ export default function CityField({
                   }}
                   onMouseEnter={() => setActive(i)}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] transition-colors ${
-                    i === active ? 'bg-[#F59075]/[0.1]' : ''
-                  } ${sel ? 'font-semibold text-[#E5795C]' : 'text-[#1E3A5F]'}`}
+                    i === active ? 'bg-[#D9806A]/[0.1]' : ''
+                  } ${sel ? 'font-semibold text-[#C8765F]' : 'text-[#203F5C]'}`}
                 >
-                  <MapPin className="h-4 w-4 shrink-0 text-[#1E3A5F]/35" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#203F5C]/35" />
                   <span className="flex-1">{c}</span>
-                  {sel && <Check className="h-4 w-4 shrink-0 text-[#E5795C]" />}
+                  {sel && <Check className="h-4 w-4 shrink-0 text-[#C8765F]" />}
                 </button>
               </li>
             );
