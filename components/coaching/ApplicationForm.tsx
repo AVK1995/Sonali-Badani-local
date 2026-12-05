@@ -7,36 +7,34 @@ import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
 
 import PhoneField from '@/components/checkout/PhoneField';
 import CityField from '@/components/coaching/CityField';
-import { FORM, INVEST_LABELS, OPTIONS } from '@/lib/coaching-content';
-import { MAX_CUSTOM_AMOUNT } from '@/lib/coaching-config';
+import { CONTACT, FORM, INVEST_LABELS, OPTIONS } from '@/lib/coaching-content';
 import {
   EMPTY_ANSWERS,
-  ROUTE_PATH,
-  coachingEvent,
   cityOf,
-  customAmountNumber,
-  formatInr,
+  coachingEvent,
+  contactRuleOf,
+  flagSafety,
   newAppId,
+  routeBLink,
   routeOf,
   saveFinal,
-  saveStep,
+  savePartial,
   storeResult,
   type Answers,
+  type ContactPref,
   type InvestChoice,
-  type Status,
 } from '@/lib/coaching';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TOTAL = 6;
-const MIN_SITUATION = 40;
-const MIN_ONE_YEAR = 20;
+const TOTAL = 5;
+const MIN_SITUATION = 15;
 
 type Errors = Record<string, string | undefined>;
 
 /* ── Small pieces ───────────────────────────────────────────────────────── */
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
-  const cls = 'mb-2 block text-[15px] font-bold leading-snug text-[#1E3A5F] sm:text-[16px]';
+  const cls = 'mb-2 block text-[16px] font-bold leading-snug text-[#203F5C] sm:text-[17px]';
   return htmlFor ? (
     <label htmlFor={htmlFor} className={cls}>
       {children}
@@ -46,8 +44,46 @@ function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: str
   );
 }
 
+function Help({ children }: { children: React.ReactNode }) {
+  return <p className="-mt-1 mb-2.5 text-[13px] text-[#3E4C5E]/70">{children}</p>;
+}
+
 function ErrorLine({ msg }: { msg?: string }) {
-  return msg ? <p className="mt-1.5 text-[12.5px] font-semibold text-[#E5795C]">{msg}</p> : null;
+  return msg ? <p className="mt-1.5 text-[13px] font-semibold text-[#C8765F]">{msg}</p> : null;
+}
+
+/** Selected: coral 2px border, coral-soft background, filled radio or box. */
+const optionCls = (on: boolean, error?: boolean) =>
+  `flex min-h-[54px] w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+    on
+      ? 'border-[#D9806A] bg-[#F3D9D0] font-semibold text-[#203F5C]'
+      : error
+        ? 'border-[#C8765F]/60 bg-white text-[#3E4C5E]'
+        : 'border-[#203F5C]/12 bg-white text-[#3E4C5E] hover:border-[#203F5C]/30'
+  }`;
+
+function Radio({ on }: { on: boolean }) {
+  return (
+    <span
+      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${
+        on ? 'border-[#D9806A] bg-[#D9806A]' : 'border-[#203F5C]/30 bg-white'
+      }`}
+    >
+      {on && <span className="h-2 w-2 rounded-full bg-white" />}
+    </span>
+  );
+}
+
+function Box({ on }: { on: boolean }) {
+  return (
+    <span
+      className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${
+        on ? 'border-[#D9806A] bg-[#D9806A] text-white' : 'border-[#203F5C]/30 bg-white'
+      }`}
+    >
+      {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+    </span>
+  );
 }
 
 /** One answer per tap. Large targets, single column. */
@@ -57,38 +93,27 @@ function Choices({
   onChange,
   error,
 }: {
-  options: readonly string[];
+  options: readonly { value: string; label: string }[] | readonly string[];
   value: string;
   onChange: (v: string) => void;
   error?: boolean;
 }) {
+  const list = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   return (
     <div role="radiogroup" className="space-y-2.5">
-      {options.map((o) => {
-        const on = value === o;
+      {list.map((o) => {
+        const on = value === o.value;
         return (
           <button
-            key={o}
+            key={o.value}
             type="button"
             role="radio"
             aria-checked={on}
-            onClick={() => onChange(o)}
-            className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 bg-white px-4 py-3 text-left text-[15px] leading-snug transition-colors ${
-              on
-                ? 'border-[#F59075] bg-[#F59075]/[0.08] font-semibold'
-                : error
-                  ? 'border-[#E5795C]/50'
-                  : 'border-[#1E3A5F]/12 hover:border-[#1E3A5F]/30'
-            }`}
+            onClick={() => onChange(o.value)}
+            className={optionCls(on, error)}
           >
-            <span
-              className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${
-                on ? 'border-[#F59075] bg-[#F59075]' : 'border-[#1E3A5F]/30'
-              }`}
-            >
-              {on && <span className="h-2 w-2 rounded-full bg-white" />}
-            </span>
-            {o}
+            <Radio on={on} />
+            {o.label}
           </button>
         );
       })}
@@ -119,21 +144,9 @@ function MultiChoices({
             role="checkbox"
             aria-checked={on}
             onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
-            className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 bg-white px-4 py-3 text-left text-[15px] leading-snug transition-colors ${
-              on
-                ? 'border-[#F59075] bg-[#F59075]/[0.08] font-semibold'
-                : error
-                  ? 'border-[#E5795C]/50'
-                  : 'border-[#1E3A5F]/12 hover:border-[#1E3A5F]/30'
-            }`}
+            className={optionCls(on, error)}
           >
-            <span
-              className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${
-                on ? 'border-[#F59075] bg-[#F59075] text-white' : 'border-[#1E3A5F]/30'
-              }`}
-            >
-              {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-            </span>
+            <Box on={on} />
             {o}
           </button>
         );
@@ -143,19 +156,32 @@ function MultiChoices({
 }
 
 const fieldCls = (err?: string) =>
-  `w-full rounded-xl border-2 bg-white px-4 py-3.5 text-[16px] text-[#1E3A5F] outline-none transition-colors placeholder:text-[#1E3A5F]/35 ${
-    err ? 'border-[#E5795C]/60' : 'border-[#1E3A5F]/12 focus:border-[#1E3A5F]/50'
+  `w-full rounded-xl border-2 bg-white px-4 py-3.5 text-[16px] text-[#203F5C] outline-none transition-colors placeholder:text-[#3E4C5E]/40 ${
+    err ? 'border-[#C8765F]/60' : 'border-[#203F5C]/12 focus:border-[#203F5C]/50'
   }`;
+
+const INVEST_OPTIONS: { value: Exclude<InvestChoice, ''>; label: string }[] = [
+  { value: 'TIER_A', label: INVEST_LABELS.TIER_A },
+  { value: 'TIER_B', label: INVEST_LABELS.TIER_B },
+  { value: 'RANGE', label: INVEST_LABELS.RANGE },
+  { value: 'LOW', label: INVEST_LABELS.LOW },
+  { value: 'NONE', label: INVEST_LABELS.NONE },
+];
+
+const CONTACT_OPTIONS: { value: Exclude<ContactPref, ''>; label: string }[] = [
+  { value: 'anytime', label: CONTACT.anytime },
+  { value: 'times', label: CONTACT.times },
+  { value: 'message_first', label: CONTACT.messageFirst },
+];
 
 /* ── The form ───────────────────────────────────────────────────────────── */
 
 /**
- * The application, six steps, one block per screen.
+ * The application, five steps, one block per screen (handover v2, section 4).
  *
  * Answers live in memory only: nothing is pre-filled or remembered between
- * visits (phones are often shared), and everything is cleared on submit. Each
- * finished step is sent to the sheet so partial leads are kept. The whole form
- * is masked from Clarity.
+ * visits, and everything is cleared on submit. Step 1 saves a partial lead.
+ * The whole form is masked from Clarity.
  */
 export default function ApplicationForm() {
   const router = useRouter();
@@ -165,6 +191,7 @@ export default function ApplicationForm() {
   const [submitting, setSubmitting] = useState(false);
   const appId = useRef('');
   const createdAt = useRef('');
+  const partialSent = useRef(false);
   const topRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -173,7 +200,6 @@ export default function ApplicationForm() {
   }, []);
 
   useEffect(() => {
-    topRef.current?.scrollIntoView({ block: 'start' });
     window.scrollTo({ top: 0 });
   }, [step]);
 
@@ -222,19 +248,12 @@ export default function ApplicationForm() {
       if (a.situation.trim().length < MIN_SITUATION) e.situation = FORM.errors.situation(MIN_SITUATION);
       req('duration');
       if (a.tried.length === 0) e.tried = FORM.errors.tried;
-      if (a.oneYear.trim().length < MIN_ONE_YEAR) e.oneYear = FORM.errors.situation(MIN_ONE_YEAR);
     }
     if (n === 4) ['belief', 'wantMost'].forEach((k) => req(k as keyof Answers));
     if (n === 5) {
-      req('invest');
-      if (a.invest === 'CUSTOM') {
-        const amt = customAmountNumber(a);
-        if (!amt) e.customAmount = FORM.errors.custom;
-        else if (amt > MAX_CUSTOM_AMOUNT) e.customAmount = FORM.errors.customMax;
-      }
-      req('decider');
+      ['invest', 'decider', 'timing', 'contact'].forEach((k) => req(k as keyof Answers));
+      if (a.contact === 'times' && a.contactTimes.length === 0) e.contactTimes = FORM.errors.contactTimes;
     }
-    if (n === 6) req('timing');
     return e;
   };
 
@@ -242,8 +261,11 @@ export default function ApplicationForm() {
     const e = validate(step);
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
-    saveStep(appId.current, a, step, createdAt.current);
-    if (step === 1) {
+    if (step === 1 && !partialSent.current) {
+      // The partial lead, for the setter's follow-up list, plus StartApplication.
+      // Once only: going back to step 1 and on again never sends it twice.
+      partialSent.current = true;
+      savePartial(appId.current, a, createdAt.current);
       coachingEvent('StartApplication', `${appId.current}_start`, { contact: contact() });
     }
     setStep((s) => s + 1);
@@ -251,33 +273,35 @@ export default function ApplicationForm() {
 
   const submit = async () => {
     if (submitting) return;
-    const e = validate(6);
+    const e = validate(5);
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
     setSubmitting(true);
 
-    const { route, reason, tier } = routeOf(a);
-    const status: Status = route === 'support' ? 'REVIEW' : route === 'not_fit' ? 'NOT_A_FIT' : 'QUALIFIED';
+    const route = routeOf(a);
     const id = appId.current;
 
     // The sheet first (briefly awaited), so the row exists before she leaves.
-    await Promise.race([saveFinal(id, a, status, createdAt.current), new Promise((r) => setTimeout(r, 2500))]);
+    await Promise.race([
+      saveFinal(id, a, route === 'A' ? 'QUALIFIED' : 'NOT_QUALIFIED', createdAt.current),
+      new Promise((r) => setTimeout(r, 2500)),
+    ]);
 
-    // Meta: VslLead for every submission. For the support route it goes with a
-    // neutral URL and no parameters. VslQualified on top for every qualified
-    // application (tiers A, B and C alike). Never tier, budget or answers.
-    coachingEvent('VslLead', `${id}_lead`, { contact: contact(), neutralUrl: route === 'support' });
-    if (route === 'qualified') {
-      coachingEvent('VslQualified', `${id}_qualified`, { contact: contact() });
+    // Meta: VslLead for every completed form; then VslQualified (Route A) or
+    // CourseRoute (Route B). Never her answers.
+    coachingEvent('VslLead', `${id}_lead`, { contact: contact() });
+    coachingEvent(route === 'A' ? 'VslQualified' : 'CourseRoute', `${id}_route`, { contact: contact() });
+
+    const firstName = a.firstName.trim();
+    if (route === 'A') {
+      storeResult({ appId: id, firstName, contactRule: contactRuleOf(a), flagSafety: flagSafety(a) });
+      setA(EMPTY_ANSWERS);
+      router.push('/vsl/thank-you');
+    } else {
+      const link = routeBLink(firstName);
+      setA(EMPTY_ANSWERS);
+      window.location.assign(link);
     }
-
-    storeResult({ appId: id, firstName: a.firstName.trim(), route, reason, tier });
-    setA(EMPTY_ANSWERS);
-
-    // The support page loads fresh, so no analytics script from this page
-    // carries over to it.
-    if (route === 'support') window.location.replace(ROUTE_PATH.support);
-    else router.push(ROUTE_PATH[route]);
   };
 
   /* ── Steps ── */
@@ -331,7 +355,6 @@ export default function ApplicationForm() {
           error={!!errors.city}
         />
         <ErrorLine msg={errors.city} />
-
         {/* "Other": a box slides open beneath to type her city. */}
         <div
           className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -339,8 +362,8 @@ export default function ApplicationForm() {
           }`}
         >
           <div className="overflow-hidden">
-            <div className="mt-3 rounded-xl border-l-[3px] border-[#F59075] bg-white/60 py-3 pl-4 pr-3">
-              <label htmlFor="c-city-other" className="mb-1.5 block text-[13px] font-semibold text-[#1E3A5F]/75">
+            <div className="mt-3 rounded-xl border-l-[3px] border-[#D9806A] bg-white/60 py-3 pl-4 pr-3">
+              <label htmlFor="c-city-other" className="mb-1.5 block text-[13px] font-semibold text-[#3E4C5E]">
                 {FORM.fields.cityOther}
               </label>
               <input
@@ -366,7 +389,7 @@ export default function ApplicationForm() {
       <div>
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-white p-4 ${
-            errors.consent ? 'border-[#E5795C]/60' : 'border-[#1E3A5F]/12'
+            errors.consent ? 'border-[#C8765F]/60' : a.consent ? 'border-[#D9806A]' : 'border-[#203F5C]/12'
           }`}
         >
           <input
@@ -375,17 +398,12 @@ export default function ApplicationForm() {
             onChange={(e) => set('consent', e.target.checked)}
             className="sr-only"
           />
-          <span
-            aria-hidden="true"
-            className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${
-              a.consent ? 'border-[#F59075] bg-[#F59075] text-white' : 'border-[#1E3A5F]/30'
-            }`}
-          >
-            {a.consent && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+          <span aria-hidden="true" className="mt-0.5">
+            <Box on={a.consent} />
           </span>
-          <span className="text-[13.5px] leading-relaxed text-[#1E3A5F]/80">
+          <span className="text-[14px] leading-relaxed text-[#3E4C5E]">
             {FORM.fields.consent}{' '}
-            <Link href="/privacy-policy" target="_blank" className="font-semibold text-[#E5795C] underline">
+            <Link href="/privacy-policy" target="_blank" className="font-semibold text-[#C8765F] underline">
               {FORM.fields.consentLink}
             </Link>
           </span>
@@ -414,7 +432,7 @@ export default function ApplicationForm() {
       </div>
       <div>
         <Label>{FORM.fields.safety}</Label>
-        <p className="-mt-1 mb-2.5 flex items-center gap-1.5 text-[12.5px] text-[#1E3A5F]/60">
+        <p className="-mt-1 mb-2.5 flex items-center gap-1.5 text-[13px] text-[#3E4C5E]/70">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           {FORM.fields.safetyHelp}
         </p>
@@ -445,20 +463,20 @@ export default function ApplicationForm() {
       </div>
       <div>
         <Label>{FORM.fields.tried}</Label>
-        <p className="-mt-1 mb-2.5 text-[12.5px] text-[#1E3A5F]/60">{FORM.fields.triedHelp}</p>
+        <Help>{FORM.fields.triedHelp}</Help>
         <MultiChoices options={OPTIONS.tried} value={a.tried} onChange={(v) => set('tried', v)} error={!!errors.tried} />
         <ErrorLine msg={errors.tried} />
       </div>
       <div>
         <Label htmlFor="c-oneyear">{FORM.fields.oneYear}</Label>
+        <Help>{FORM.fields.optional}</Help>
         <textarea
           id="c-oneyear"
           rows={3}
           value={a.oneYear}
           onChange={(e) => set('oneYear', e.target.value)}
-          className={`${fieldCls(errors.oneYear)} resize-y`}
+          className={`${fieldCls()} resize-y`}
         />
-        <ErrorLine msg={errors.oneYear} />
       </div>
     </div>
   );
@@ -478,91 +496,81 @@ export default function ApplicationForm() {
     </div>
   );
 
-  const investOptions: { value: InvestChoice; label: string }[] = [
-    { value: 'TIER_A', label: INVEST_LABELS.TIER_A },
-    { value: 'TIER_B', label: INVEST_LABELS.TIER_B },
-    { value: 'CUSTOM', label: '' },
-    { value: 'NONE', label: INVEST_LABELS.NONE },
-  ];
-
   const step5 = (
-    <div className="space-y-6">
-      <p className="rounded-2xl bg-white p-4 text-[14.5px] leading-relaxed text-[#1E3A5F]/85 sm:p-5">
-        {FORM.fields.investIntro}
-      </p>
+    <div className="space-y-7">
+      <p className="rounded-2xl bg-white p-4 text-[15px] leading-relaxed text-[#3E4C5E] sm:p-5">{FORM.fields.investIntro}</p>
       <div>
         <Label>{FORM.fields.invest}</Label>
-        <div role="radiogroup" className="space-y-2.5">
-          {investOptions.map((o) => {
-            const on = a.invest === o.value;
-            const radio = (
-              <span
-                className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${
-                  on ? 'border-[#F59075] bg-[#F59075]' : 'border-[#1E3A5F]/30'
-                }`}
-              >
-                {on && <span className="h-2 w-2 rounded-full bg-white" />}
-              </span>
-            );
-            const box = `flex w-full items-start gap-3 rounded-xl border-2 bg-white px-4 py-3.5 text-left text-[15px] leading-snug transition-colors ${
-              on ? 'border-[#F59075] bg-[#F59075]/[0.08] font-semibold' : errors.invest ? 'border-[#E5795C]/50' : 'border-[#1E3A5F]/12'
-            }`;
-            if (o.value === 'CUSTOM') {
-              return (
-                <div key="custom" role="radio" aria-checked={on} onClick={() => set('invest', 'CUSTOM')} className={`${box} cursor-pointer !items-start sm:!items-center [&>span:first-child]:mt-[10px] sm:[&>span:first-child]:mt-0`}>
-                  {radio}
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-2">
-                    <span>{FORM.fields.customLead}</span>
-                    <span className="inline-flex items-center rounded-lg border-2 border-[#1E3A5F]/15 bg-white px-2.5 py-1.5 font-normal focus-within:border-[#1E3A5F]/50">
-                      <span className="mr-1 font-semibold">₹</span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        aria-label="Amount in rupees"
-                        value={a.customAmount}
-                        onFocus={() => set('invest', 'CUSTOM')}
-                        onChange={(e) => {
-                          const digits = e.target.value.replace(/\D/g, '').slice(0, 7);
-                          set('customAmount', formatInr(digits));
-                          if (a.invest !== 'CUSTOM') set('invest', 'CUSTOM');
-                        }}
-                        className="w-[110px] bg-transparent text-[16px] outline-none"
-                      />
-                    </span>
-                    <span>{FORM.fields.customTail}</span>
-                  </span>
-                </div>
-              );
-            }
-            return (
-              <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => set('invest', o.value)} className={box}>
-                {radio}
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
-        <ErrorLine msg={errors.invest || errors.customAmount} />
-        <p className="mt-2.5 text-[12.5px] text-[#1E3A5F]/60">{FORM.fields.investGst}</p>
+        <Choices
+          options={INVEST_OPTIONS}
+          value={a.invest}
+          onChange={(v) => set('invest', v as InvestChoice)}
+          error={!!errors.invest}
+        />
+        <ErrorLine msg={errors.invest} />
+        <p className="mt-2.5 text-[13px] text-[#3E4C5E]/70">{FORM.fields.investGst}</p>
       </div>
       <div>
         <Label>{FORM.fields.decider}</Label>
         <Choices options={OPTIONS.decider} value={a.decider} onChange={(v) => set('decider', v)} error={!!errors.decider} />
         <ErrorLine msg={errors.decider} />
       </div>
-    </div>
-  );
-
-  const step6 = (
-    <div className="space-y-6">
       <div>
         <Label>{FORM.fields.timing}</Label>
         <Choices options={OPTIONS.timing} value={a.timing} onChange={(v) => set('timing', v)} error={!!errors.timing} />
         <ErrorLine msg={errors.timing} />
       </div>
       <div>
+        <Label>{FORM.fields.contact}</Label>
+        <Choices
+          options={CONTACT_OPTIONS}
+          value={a.contact}
+          onChange={(v) => set('contact', v as ContactPref)}
+          error={!!errors.contact}
+        />
+        <ErrorLine msg={errors.contact} />
+        {/* "Only at certain times": the time chips slide open beneath. */}
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            a.contact === 'times' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-3 rounded-xl border-l-[3px] border-[#D9806A] bg-white/60 py-3 pl-4 pr-3">
+              <p className="mb-2.5 text-[13px] font-semibold text-[#3E4C5E]">{FORM.fields.contactTimes}</p>
+              <div role="group" className="flex flex-wrap gap-2">
+                {OPTIONS.contactTimes.map((t) => {
+                  const on = a.contactTimes.includes(t);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      tabIndex={a.contact === 'times' ? undefined : -1}
+                      onClick={() =>
+                        set('contactTimes', on ? a.contactTimes.filter((x) => x !== t) : [...a.contactTimes, t])
+                      }
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 px-4 text-[14.5px] transition-colors ${
+                        on
+                          ? 'border-[#D9806A] bg-[#F3D9D0] font-semibold text-[#203F5C]'
+                          : 'border-[#203F5C]/15 bg-white text-[#3E4C5E] hover:border-[#203F5C]/35'
+                      }`}
+                    >
+                      {on && <Check className="h-4 w-4" strokeWidth={2.5} />}
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+              <ErrorLine msg={errors.contactTimes} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
         <Label htmlFor="c-notes">{FORM.fields.notes}</Label>
-        <p className="-mt-1 mb-2.5 text-[12.5px] text-[#1E3A5F]/60">{FORM.fields.notesHelp}</p>
+        <Help>{FORM.fields.optional}</Help>
         <textarea
           id="c-notes"
           rows={3}
@@ -574,27 +582,25 @@ export default function ApplicationForm() {
     </div>
   );
 
-  const body = [step1, step2, step3, step4, step5, step6][step - 1];
+  const body = [step1, step2, step3, step4, step5][step - 1];
 
   return (
     <div ref={topRef} data-clarity-mask="true" className="mx-auto w-full max-w-[560px] px-4 pb-16 pt-6 sm:pt-10">
       {/* Progress */}
       <div>
         <div className="flex items-baseline justify-between">
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#E5795C]">
-            {FORM.stepLabel(step, TOTAL)}
-          </p>
-          <p className="text-[12px] text-[#1E3A5F]/55">{FORM.steps[step - 1].title}</p>
+          <p className="vsl-eyebrow">{FORM.stepLabel(step, TOTAL)}</p>
+          <p className="text-[13px] text-[#3E4C5E]/70">{FORM.steps[step - 1].title}</p>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#1E3A5F]/10">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#203F5C]/10">
           <div
-            className="h-full rounded-full bg-[#F59075] transition-[width] duration-500"
+            className="h-full rounded-full bg-[#D9806A] transition-[width] duration-500"
             style={{ width: `${(step / TOTAL) * 100}%` }}
           />
         </div>
       </div>
 
-      <h1 className="vsl-serif mt-6 text-[24px] font-bold sm:text-[28px]">{FORM.steps[step - 1].title}</h1>
+      <h1 className="vsl-serif mt-6 text-[26px] font-semibold text-[#203F5C] sm:text-[30px]">{FORM.steps[step - 1].title}</h1>
 
       <div key={step} className="mt-5 [animation:fade-in_300ms_ease-out_both]">
         {body}
@@ -606,7 +612,7 @@ export default function ApplicationForm() {
             type="button"
             onClick={() => setStep((s) => s - 1)}
             disabled={submitting}
-            className="flex min-h-[56px] items-center gap-1.5 rounded-full border-2 border-[#1E3A5F]/20 bg-white px-5 text-[15px] font-semibold text-[#1E3A5F] transition-colors hover:border-[#1E3A5F]/45"
+            className="flex min-h-[60px] items-center gap-1.5 rounded-full border-2 border-[#203F5C]/20 bg-white px-5 text-[16px] font-semibold text-[#203F5C] transition-colors hover:border-[#203F5C]/45"
           >
             <ArrowLeft className="h-4 w-4" />
             {FORM.back}
@@ -615,18 +621,18 @@ export default function ApplicationForm() {
         {step < TOTAL ? (
           <button type="button" onClick={next} className="vsl-btn flex-1">
             {FORM.next}
-            <ArrowRight className="h-[18px] w-[18px]" />
+            <ArrowRight className="h-5 w-5" />
           </button>
         ) : (
           <button type="button" onClick={submit} disabled={submitting} className="vsl-btn flex-1">
             {submitting ? FORM.submitting : FORM.submit}
-            {!submitting && <ArrowRight className="h-[18px] w-[18px]" />}
+            {!submitting && <ArrowRight className="h-5 w-5" />}
           </button>
         )}
       </div>
 
-      <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[12px] text-[#1E3A5F]/50">
-        <Lock className="h-3 w-3 shrink-0" />
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[13px] text-[#3E4C5E]/60">
+        <Lock className="h-3.5 w-3.5 shrink-0" />
         {FORM.private}
       </p>
     </div>

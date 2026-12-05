@@ -1,20 +1,20 @@
 /**
- * Personal coaching funnel (/vsl): routing, tiers, the sheet webhook, the
- * session hand-off to the result pages, and the Meta events.
+ * Personal coaching funnel (/vsl): routing, the CRM fields, the sheet webhook,
+ * the hand-off to the thank-you page, and the Meta events.
  *
- * Privacy rules from the spec, enforced here:
- *  - Answers are never remembered between visits (phones are often shared).
- *    The form holds them in memory only. The one thing kept is a small,
- *    tab-only record of where she was routed, so the result page can open.
- *  - Situation text, safety, tier and budget go to the sheet webhook only,
- *    never to Meta or any analytics tool.
- *  - A woman routed to the support page is reported to Meta server side only,
- *    with a neutral URL and no parameters.
+ * Two routes only (handover v2, section 5):
+ *   Route A  /vsl/thank-you             everyone who qualifies
+ *   Route B  /masterclass?name=&src=vsl  not married, under ₹15,000, or not investing
+ *
+ * Privacy: answers are never remembered between visits (phones are often
+ * shared). The form holds them in memory; the only thing kept is a small,
+ * tab-only record the thank-you page reads. Answers go to the sheet webhook
+ * only, never to Meta.
  */
 import { isProductionBrowser } from './production-gate';
 import { resolveFbIdentifiers } from './tracking';
 import { COACHING_CONFIG } from './coaching-config';
-import { GATES, INVEST_LABELS } from './coaching-content';
+import { CONTACT, GATES, INVEST_LABELS } from './coaching-content';
 
 const WEBHOOK_URL = process.env.NEXT_PUBLIC_PABBLY_COACHING_WEBHOOK_URL;
 /** Lets the coaching webhook fire on localhost and previews, for testing only. */
@@ -26,7 +26,8 @@ const VIDEO_KEY = 'COACHING_VIDEO_PCT';
 
 /* ── Answers ────────────────────────────────────────────────────────────── */
 
-export type InvestChoice = 'TIER_A' | 'TIER_B' | 'CUSTOM' | 'NONE' | '';
+export type InvestChoice = 'TIER_A' | 'TIER_B' | 'RANGE' | 'LOW' | 'NONE' | '';
+export type ContactPref = 'anytime' | 'times' | 'message_first' | '';
 
 export type Answers = {
   firstName: string;
@@ -50,9 +51,10 @@ export type Answers = {
   belief: string;
   wantMost: string;
   invest: InvestChoice;
-  customAmount: string;
   decider: string;
   timing: string;
+  contact: ContactPref;
+  contactTimes: string[];
   notes: string;
 };
 
@@ -77,9 +79,10 @@ export const EMPTY_ANSWERS: Answers = {
   belief: '',
   wantMost: '',
   invest: '',
-  customAmount: '',
   decider: '',
   timing: '',
+  contact: '',
+  contactTimes: [],
   notes: '',
 };
 
@@ -90,78 +93,63 @@ export function cityOf(a: Answers): string {
 
 /** Her investment answer as one line of text, the way she saw it. */
 export function investmentText(a: Answers): string {
-  if (a.invest === 'TIER_A') return INVEST_LABELS.TIER_A;
-  if (a.invest === 'TIER_B') return INVEST_LABELS.TIER_B;
-  if (a.invest === 'NONE') return INVEST_LABELS.NONE;
-  if (a.invest === 'CUSTOM') return INVEST_LABELS.custom(formatInr(String(customAmountNumber(a))));
+  return a.invest ? INVEST_LABELS[a.invest] : '';
+}
+
+/* ── Routing and CRM fields (section 5) ─────────────────────────────────── */
+
+export type Route = 'A' | 'B';
+
+export function routeOf(a: Answers): Route {
+  if (a.marital === GATES.notMarried) return 'B';
+  if (a.invest === 'LOW' || a.invest === 'NONE') return 'B';
+  return 'A';
+}
+
+/** SONALI for the two coaching plans, COURSE for the ₹15,000 to ₹50,000 range. */
+export function tierOf(a: Answers): '' | 'SONALI' | 'COURSE' {
+  if (a.invest === 'TIER_A' || a.invest === 'TIER_B') return 'SONALI';
+  if (a.invest === 'RANGE') return 'COURSE';
   return '';
 }
 
-/* ── Routing ────────────────────────────────────────────────────────────── */
-
-export type Route = 'support' | 'not_fit' | 'qualified';
-export type Tier = 'A' | 'B' | 'C' | '';
-
-export function customAmountNumber(a: Answers): number {
-  const n = Number(a.customAmount.replace(/\D/g, ''));
-  return Number.isFinite(n) ? n : 0;
+export function flagSafety(a: Answers): boolean {
+  return a.safety === GATES.safetyYes || a.safety === GATES.safetyUnsure;
 }
 
-export function tierOf(a: Answers): Tier {
-  if (a.invest === 'TIER_A') return 'A';
-  if (a.invest === 'TIER_B') return 'B';
-  if (a.invest === 'CUSTOM') {
-    const n = customAmountNumber(a);
-    if (n >= 150_000) return 'A';
-    if (n >= 50_000) return 'B';
-    if (n >= COACHING_CONFIG.minCustomAmount) return 'C';
+export function timingOf(a: Answers): '' | 'HOT' | 'WARM' | 'COLD' {
+  if (a.timing === 'Within 2 weeks') return 'HOT';
+  if (a.timing === 'Within a month' || a.timing === 'In 2 to 3 months') return 'WARM';
+  if (a.timing) return 'COLD';
+  return '';
+}
+
+/**
+ * Her Q4 answer, with the time chips, in plain words. Used as `contact_rule`
+ * in the sheet and on the thank-you page ("You told us: ...").
+ */
+export function contactRuleOf(a: Answers): string {
+  if (a.contact === 'anytime') return CONTACT.anytime;
+  if (a.contact === 'message_first') return CONTACT.messageFirst;
+  if (a.contact === 'times') {
+    const times = a.contactTimes.join(', ');
+    return times ? `${CONTACT.times}: ${times}` : CONTACT.times;
   }
   return '';
 }
-
-/** The spec's routing order, section 6. The first rule that matches wins. */
-export function routeOf(a: Answers): { route: Route; reason: '' | 'budget' | 'not_married'; tier: Tier } {
-  if (a.safety === GATES.safetyYes) return { route: 'support', reason: '', tier: '' };
-  if (a.marital === GATES.notMarried) return { route: 'not_fit', reason: 'not_married', tier: '' };
-  const tier = tierOf(a);
-  if (a.invest === 'NONE' || !tier) return { route: 'not_fit', reason: 'budget', tier: '' };
-  return { route: 'qualified', reason: '', tier };
-}
-
-export function flagsOf(a: Answers): string[] {
-  const f: string[] = [];
-  if (a.safety === GATES.safetyUnsure) f.push('SAFETY_CHECK');
-  if (a.marital === GATES.divorce) f.push('DIVORCE_FLAG');
-  if (a.belief === GATES.beliefHim) f.push('BELIEF_FLAG');
-  return f;
-}
-
-export const ROUTE_PATH: Record<Route, string> = {
-  qualified: '/vsl/next-step',
-  not_fit: '/vsl/webinar',
-  support: '/vsl/info',
-};
 
 /* ── Ids ────────────────────────────────────────────────────────────────── */
 
 /** "SB-48213". Short and readable, so the team can find the row in the sheet. */
 export function newAppId(): string {
-  const n = Math.floor(10000 + Math.random() * 90000);
-  return `SB-${n}`;
+  return `SB-${Math.floor(10000 + Math.random() * 90000)}`;
 }
 
-/** Indian digit grouping: 150000 -> "1,50,000". */
-export function formatInr(digits: string): string {
-  const n = digits.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  if (!n) return '';
-  return Number(n).toLocaleString('en-IN');
-}
-
-/* ── Attribution and video progress (tab only, never answers) ───────────── */
+/* ── Attribution, A/B variant and video progress (tab only, never answers) ── */
 
 const ATTR_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'] as const;
 
-/** Called on the VSL page: keep the ad's UTMs for the sheet and the webinar link. */
+/** Called on /vsl: keep the ad's UTMs for the sheet and the Route B link. */
 export function captureAttribution() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -184,6 +172,14 @@ export function readAttribution(): Record<string, string> {
   }
 }
 
+/**
+ * The headline she saw. The H1 A/B test is off and every visitor gets the
+ * spec's default, Variant A. Still sent so the sheet's h1_variant column and
+ * the Pabbly mapping stay as they are.
+ */
+const H1_VARIANT = 'A';
+
+/** Keep the highest share of the video she has watched this session. */
 export function saveVideoPct(pct: number) {
   try {
     const prev = Number(sessionStorage.getItem(VIDEO_KEY) || '0');
@@ -195,29 +191,39 @@ export function saveVideoPct(pct: number) {
 
 function readVideoPct(): string {
   try {
-    return sessionStorage.getItem(VIDEO_KEY) || '';
+    return sessionStorage.getItem(VIDEO_KEY) || '0';
   } catch {
-    return '';
+    return '0';
   }
 }
 
 /* ── Sheet webhook ──────────────────────────────────────────────────────── */
 
-export type Status = 'PARTIAL' | 'QUALIFIED' | 'NOT_A_FIT' | 'REVIEW';
+export type Status = 'PARTIAL' | 'QUALIFIED' | 'NOT_QUALIFIED';
 
+/**
+ * One row per application_id. Sent twice, by design (handover v2):
+ * after step 1 (status PARTIAL, so the setter can follow up) and on submit.
+ */
 function rowFor(appId: string, a: Answers, step: number, status: Status, createdAt: string) {
-  const r = status === 'PARTIAL' ? null : routeOf(a);
+  const done = status !== 'PARTIAL';
   const digits = a.phone.replace(/\D/g, '');
+  const attr = readAttribution();
+  const { fbc, fbp } = resolveFbIdentifiers(attr.fbclid);
   return {
     event_name: 'coaching_application',
-    app_id: appId,
+    application_id: appId,
     created_at: createdAt,
-    updated_at: new Date().toISOString(),
+    submitted_at: done ? new Date().toISOString() : '',
     step_reached: String(step),
     status,
-    tier: r?.tier || '',
-    not_fit_reason: r?.reason || '',
-    flags: flagsOf(a).join(', '),
+    route: done ? routeOf(a) : '',
+    // Only Route A leads carry a tier (handover v2, section 5).
+    tier: done && routeOf(a) === 'A' ? tierOf(a) : '',
+    flag_safety: done ? String(flagSafety(a)) : '',
+    flag_private_pay: done ? String(a.decider === GATES.privatePay) : '',
+    timing: done ? timingOf(a) : '',
+    contact_rule: done ? contactRuleOf(a) : '',
     first_name: a.firstName.trim(),
     whatsapp: digits ? `${a.dialCode}${digits}` : '',
     email: a.email.trim(),
@@ -233,13 +239,20 @@ function rowFor(appId: string, a: Answers, step: number, status: Status, created
     one_year_text: a.oneYear.trim(),
     belief: a.belief,
     want_most: a.wantMost,
-    // One column, as she saw it: a typed amount is written into the sentence.
     investment_choice: investmentText(a),
     decider: a.decider,
     start_timing: a.timing,
     notes: a.notes.trim(),
-    ...Object.fromEntries(ATTR_FIELDS.map((k) => [k, readAttribution()[k] || ''])),
-    video_watch_pct: readVideoPct(),
+    utm_source: attr.utm_source || '',
+    utm_medium: attr.utm_medium || '',
+    utm_campaign: attr.utm_campaign || '',
+    utm_content: attr.utm_content || '',
+    utm_term: attr.utm_term || '',
+    fbclid: attr.fbclid || '',
+    fbp,
+    fbc,
+    h1_variant: H1_VARIANT,
+    vsl_max_watch_pct: readVideoPct(),
   };
 }
 
@@ -257,23 +270,22 @@ async function postRow(row: Record<string, string>): Promise<void> {
   }
 }
 
-/** Save progress after a step. One row per app_id: the sheet updates it in place. */
-export function saveStep(appId: string, a: Answers, step: number, createdAt: string) {
-  void postRow(rowFor(appId, a, step, 'PARTIAL', createdAt));
+/** After step 1: the partial lead, for the setter's follow-up list. */
+export function savePartial(appId: string, a: Answers, createdAt: string) {
+  void postRow(rowFor(appId, a, 1, 'PARTIAL', createdAt));
 }
 
 export async function saveFinal(appId: string, a: Answers, status: Status, createdAt: string) {
-  await postRow(rowFor(appId, a, 6, status, createdAt));
+  await postRow(rowFor(appId, a, 5, status, createdAt));
 }
 
-/* ── Hand-off to the result page ────────────────────────────────────────── */
+/* ── Hand-off to the thank-you page ─────────────────────────────────────── */
 
 export type Result = {
   appId: string;
   firstName: string;
-  route: Route;
-  reason: '' | 'budget' | 'not_married';
-  tier: Tier;
+  contactRule: string;
+  flagSafety: boolean;
 };
 
 export function storeResult(r: Result) {
@@ -297,15 +309,16 @@ export function whatsappLink(message: string): string {
   return `https://wa.me/${COACHING_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
-/** The webinar link for a not-a-fit applicant, carrying her UTMs and src=coaching_form. */
-export function masterclassLink(): string {
+/** Route B: /masterclass?name={first_name}&src=vsl, carrying her UTMs. */
+export function routeBLink(firstName: string): string {
   try {
     const url = new URL(COACHING_CONFIG.masterclassUrl, window.location.origin);
+    if (firstName.trim()) url.searchParams.set('name', firstName.trim().slice(0, 40));
+    url.searchParams.set('src', 'vsl');
     const attr = readAttribution();
     ATTR_FIELDS.forEach((k) => {
       if (attr[k] && !url.searchParams.has(k)) url.searchParams.set(k, attr[k]);
     });
-    url.searchParams.set('src', 'coaching_form');
     return url.toString();
   } catch {
     return COACHING_CONFIG.masterclassUrl;
@@ -314,21 +327,20 @@ export function masterclassLink(): string {
 
 /* ── Meta (Conversions API, server side) ────────────────────────────────── */
 
-type Contact = { email?: string; phone?: string; dialCode?: string; firstName?: string; city?: string };
+type ContactDetails = { email?: string; phone?: string; dialCode?: string; firstName?: string; city?: string };
 
 /**
- * One Meta event through /api/capi. Never carries answers: only the event name,
- * a deduplicating id, and (for matching) hashed contact details.
- * `neutralUrl` replaces the page address, for the support route.
+ * One Meta event through /api/capi, with fbp, fbc and (when known) her hashed
+ * email and phone for matching. Never carries her answers.
  */
 export function coachingEvent(
   name: string,
   eventId: string,
-  opts: { contact?: Contact; custom?: Record<string, unknown>; neutralUrl?: boolean } = {}
+  opts: { contact?: ContactDetails; custom?: Record<string, unknown> } = {}
 ) {
   if (typeof window === 'undefined' || !isProductionBrowser()) return;
   const c = opts.contact || {};
-  const { fbc, fbp } = opts.neutralUrl ? { fbc: '', fbp: '' } : resolveFbIdentifiers(readAttribution().fbclid);
+  const { fbc, fbp } = resolveFbIdentifiers(readAttribution().fbclid);
   const email = (c.email || '').trim();
   void fetch('/api/capi', {
     method: 'POST',
@@ -337,21 +349,19 @@ export function coachingEvent(
     body: JSON.stringify({
       event_name: name,
       event_id: eventId,
-      event_source_url: opts.neutralUrl
-        ? `${window.location.origin}/vsl/thank-you`
-        : window.location.origin + window.location.pathname,
+      event_source_url: window.location.origin + window.location.pathname,
       user_data: {
         email,
         phone: (c.phone || '').replace(/\D/g, ''),
         country_code: c.dialCode || '',
         first_name: (c.firstName || '').trim(),
-        city: opts.neutralUrl ? '' : (c.city || '').trim(),
+        city: (c.city || '').trim(),
         country: c.dialCode === '+91' ? 'in' : '',
         external_id: email.toLowerCase(),
         fbc,
         fbp,
       },
-      custom_data: opts.neutralUrl ? {} : opts.custom || {},
+      custom_data: opts.custom || {},
     }),
   }).catch(() => undefined);
 }

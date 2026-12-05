@@ -33,6 +33,10 @@ const nextConfig = {
         destination: '/welcome-reset',
         permanent: true,
       },
+      // Coaching funnel v2: two routes only. The v1 result pages are retired.
+      { source: '/vsl/next-step', destination: '/vsl/thank-you', permanent: false },
+      { source: '/vsl/info', destination: '/vsl/thank-you', permanent: false },
+      { source: '/vsl/webinar', destination: '/masterclass?src=vsl', permanent: false },
     ];
   },
 };

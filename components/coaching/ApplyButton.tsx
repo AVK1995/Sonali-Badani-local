@@ -6,9 +6,9 @@ import { ArrowRight } from 'lucide-react';
 import { coachingEvent } from '@/lib/coaching';
 
 /**
- * Every "Apply" button on the VSL page. A tap fires Meta AddToCart, then
- * opens the application. Each tap gets its own event id, so two taps are two
- * events and a retry of the same tap is never counted twice.
+ * Every "Apply" button on /vsl. A tap fires Meta AddToCart, then opens the
+ * application. Each tap gets its own event id, so two taps are two events and
+ * a retry of the same tap is never counted twice.
  */
 export default function ApplyButton({
   label,
@@ -33,7 +33,7 @@ export default function ApplyButton({
       className={`vsl-btn ${className}`}
     >
       {label}
-      <ArrowRight className="h-[18px] w-[18px] shrink-0" />
+      <ArrowRight className="h-5 w-5 shrink-0" />
     </Link>
   );
 }

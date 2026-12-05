@@ -45,3 +45,7 @@ yarn-error.log*
 
 # Claude Code — share team setup (settings + skills), keep personal overrides out
 .claude/settings.local.json
+
+# Raw source video (112 MB, over GitHub's 100 MB limit). The site uses the
+# compressed copy in public/videos/vsl.mp4.
+public/VSL Video/
