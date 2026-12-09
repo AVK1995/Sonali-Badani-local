@@ -249,7 +249,7 @@ export default function VslVideo({ onProgress }: { onProgress: (seconds: number,
         >
           <Image
             src="/vsl-images/img-1-thumbnail.webp"
-            alt="Sonali Badani, relationship coach"
+            alt="Sonali Badani, Marriage Architect & Relationship Transformational Coach"
             fill
             priority
             sizes="(max-width: 768px) 100vw, 720px"

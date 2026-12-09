@@ -179,19 +179,40 @@ export default function VslPage() {
         {/* S8 About Sonali: cream */}
         <section className="vsl-section px-4">
           <div className="mx-auto grid max-w-[1000px] items-center gap-10 lg:grid-cols-[400px_1fr] lg:gap-14">
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-[400px]">
-              <div className="relative h-full w-full overflow-hidden rounded-[20px]">
+            <div className="mx-auto w-full max-w-[400px]">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px]">
                 <Image
                   src="/vsl-images/img-3-about.webp"
-                  alt="Sonali Badani, relationship coach"
+                  alt="Sonali Badani, Marriage Architect & Relationship Transformational Coach"
                   fill
                   sizes="(max-width: 768px) 100vw, 400px"
                   className="object-cover"
                 />
+                {/* Credentials inside the photo, over a soft navy fade at the
+                    bottom: a coral accent line, her two titles in the serif,
+                    then the certifications separated by coral dots. */}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#15293C]/95 via-[#15293C]/70 to-transparent px-5 pb-5 pt-24 sm:px-6 sm:pb-6">
+                  <span aria-hidden className="block h-[3px] w-10 rounded-full bg-[#D9806A]" />
+                  <p className="vsl-serif mt-3 text-[19px] font-semibold leading-[1.25] text-white">
+                    <span className="block">
+                      {VSL.about.titles[0]} <em className="text-[#D9806A]">&amp;</em>
+                    </span>
+                    <span className="block" style={{ textWrap: 'balance' }}>
+                      {VSL.about.titles[1]}
+                    </span>
+                  </p>
+                  {/* Each certification leads with its own coral dot, so a dot
+                      never hangs at the end of a line. */}
+                  <ul className="mt-3 space-y-1 text-[13px] font-semibold leading-snug text-white/90 sm:text-[14px]">
+                    {VSL.about.certifications.map((c) => (
+                      <li key={c} className="flex items-center gap-2 whitespace-nowrap">
+                        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9806A]" />
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <span className="absolute -bottom-4 -right-3 grid h-28 w-28 place-items-center rounded-full bg-[#D9806A] p-3 text-center text-[13px] font-bold uppercase leading-tight tracking-[0.06em] text-[#203F5C] shadow-[0_10px_30px_-10px_rgba(32,63,92,0.5)]">
-                {VSL.about.badge}
-              </span>
             </div>
             <div>
               <p className="vsl-eyebrow">{VSL.about.eyebrow}</p>
@@ -295,7 +316,7 @@ export default function VslPage() {
             <div className="relative mx-auto h-40 w-40 overflow-hidden rounded-full ring-4 ring-white/15">
               <Image
                 src="/vsl-images/img-4-cta.webp"
-                alt="Sonali Badani, relationship coach"
+                alt="Sonali Badani, Marriage Architect & Relationship Transformational Coach"
                 fill
                 sizes="160px"
                 className="object-cover"

@@ -33,12 +33,12 @@ export const VSL = {
     sub: 'How married women are ending the same old fights and feeling close again, by changing what happens on their side first. He never joins a single call.',
     videoLabel: 'WATCH THIS FIRST',
     thumbnailText: 'Why the same fight keeps coming back',
-    /** First item (her credentials) sits on its own line; the other two share the next. */
-    trust: [
-      'NLP Practitioner, Certified Life & Manifestation Coach, and Healer',
-      '2,000+ private sessions',
-      'He never joins a call',
+    /** Under the hero CTA: her credentials, one per line, then `trust` side by side. */
+    credentials: [
+      'NLP Practitioner, Certified Life & Manifestation Coach, & Healer,',
+      'Marriage Architect & Relationship Transformational Coach',
     ],
+    trust: ['2,000+ private sessions', 'He never joins a call'],
   },
   pain: {
     heading: 'Does any of this sound like home?',
@@ -104,13 +104,15 @@ export const VSL = {
   about: {
     eyebrow: "WHO YOU'LL WORK WITH",
     heading: 'Meet Sonali',
-    badge: 'Marriage Architect',
+    /** The card over the bottom of her photo: her titles, then her certifications. */
+    titles: ['Marriage Architect', 'Relationship Transformational Coach'],
+    certifications: ['NLP Practitioner', 'Certified Life & Manifestation Coach', 'Healer'],
     body: [
-      'Sonali Badani is a Marriage Architect and the founder of The Soul Space. She is an NLP Practitioner, Certified Life & Manifestation Coach, and Healer.',
+      'Sonali Badani is a Marriage Architect & Relationship Transformational Coach, and the founder of The Soul Space. She is an NLP Practitioner, Certified Life & Manifestation Coach, and Healer.',
       "Her own interest in marriage started at home, watching her grandparents' long love marriage, and grew after losing them during Covid.",
       'Since 2023 she has worked only with married women: more than 2,000 private sessions with women who wanted to stay, but wanted the marriage to feel different.',
     ],
-    note: "Sonali is a relationship coach, not a therapist or medical professional. If what you're going through needs clinical support, her team will tell you honestly.",
+    note: "Sonali is a Relationship Transformational Coach, not a therapist or medical professional. If what you're going through needs clinical support, her team will tell you honestly.",
   },
   fit: {
     yesHeading: 'This is for you if:',
@@ -157,7 +159,7 @@ export const VSL = {
       },
       {
         q: 'Is this therapy or counselling?',
-        a: "No. Sonali is a relationship coach. If what you're going through needs a therapist, we'll tell you.",
+        a: "No. Sonali is a Relationship Transformational Coach. If what you're going through needs a therapist, we'll tell you.",
       },
       {
         q: "What if he's the problem?",
@@ -188,7 +190,7 @@ export const VSL = {
   footer: {
     helplines:
       "If you're in danger right now, call 112. Women Helpline: 181. National Commission for Women helpline: 7827170170.",
-    disclaimer: 'Sonali Badani is a relationship coach, not a therapist or medical professional.',
+    disclaimer: 'Sonali Badani is a Relationship Transformational Coach, not a therapist or medical professional.',
   },
 } as const;
 
