@@ -9,7 +9,7 @@ import { COACHING_CONFIG } from '@/lib/coaching-config';
 import { CTA, VSL } from '@/lib/coaching-content';
 import { captureAttribution, coachingEvent, saveVideoPct } from '@/lib/coaching';
 const MILESTONES = [25, 50, 75, 95];
-const TRUST_ICONS = [MessagesSquare, BadgeCheck, Ban];
+const TRUST_ICONS = [BadgeCheck, MessagesSquare, Ban];
 
 /**
  * The hero's video, apply button and trust row.
@@ -58,12 +58,20 @@ export default function VslTop() {
         <p className="vsl-micro mt-3">{CTA.micro}</p>
       </div>
 
-      <ul className="mx-auto mt-6 flex max-w-[560px] flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-[14px] text-[#3E4C5E]">
+      {/* Credentials on the first line (full width), the other two side by
+          side on the second. */}
+      <ul className="mx-auto mt-6 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-2.5 text-[13px] text-[#3E4C5E] min-[380px]:gap-x-4 min-[380px]:text-[14px] sm:gap-x-5">
         {VSL.hero.trust.map((t, i) => {
           const Icon = TRUST_ICONS[i];
           return (
-            <li key={t} className="flex items-center gap-1.5">
-              <Icon className="h-4 w-4 shrink-0 text-[#203F5C]" strokeWidth={1.75} />
+            // Icon inline with the text, so a credential that wraps onto two
+            // lines keeps its icon beside the first word.
+            <li
+              key={t}
+              className={`text-center leading-snug ${i === 0 ? 'w-full' : 'whitespace-nowrap'}`}
+              style={i === 0 ? { textWrap: 'balance' } : undefined}
+            >
+              <Icon className="mr-1.5 inline h-4 w-4 align-[-3px] text-[#203F5C]" strokeWidth={1.75} />
               {t}
             </li>
           );

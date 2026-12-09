@@ -33,7 +33,12 @@ export const VSL = {
     sub: 'How married women are ending the same old fights and feeling close again, by changing what happens on their side first. He never joins a single call.',
     videoLabel: 'WATCH THIS FIRST',
     thumbnailText: 'Why the same fight keeps coming back',
-    trust: ['2,000+ private sessions', 'Certified NLP Practitioner', 'He never joins a call'],
+    /** First item (her credentials) sits on its own line; the other two share the next. */
+    trust: [
+      'NLP Practitioner, Certified Life & Manifestation Coach, and Healer',
+      '2,000+ private sessions',
+      'He never joins a call',
+    ],
   },
   pain: {
     heading: 'Does any of this sound like home?',
@@ -101,7 +106,7 @@ export const VSL = {
     heading: 'Meet Sonali',
     badge: 'Marriage Architect',
     body: [
-      'Sonali Badani is a Marriage Architect, a Certified NLP Practitioner and the founder of The Soul Space.',
+      'Sonali Badani is a Marriage Architect and the founder of The Soul Space. She is an NLP Practitioner, Certified Life & Manifestation Coach, and Healer.',
       "Her own interest in marriage started at home, watching her grandparents' long love marriage, and grew after losing them during Covid.",
       'Since 2023 she has worked only with married women: more than 2,000 private sessions with women who wanted to stay, but wanted the marriage to feel different.',
     ],
